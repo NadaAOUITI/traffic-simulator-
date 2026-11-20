@@ -1,0 +1,2 @@
+tour,A1_nb_vehicules,A1_vitesse_moy,A1_densite,A1_congestionnee,A1_temps_parcours_moy,N7_nb_vehicules,N7_vitesse_moy,N7_densite,N7_congestionnee,N7_temps_parcours_moy
+1,1,120.0,0.1,False,60.0,1,85.0,0.2,False,60.0

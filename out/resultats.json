@@ -1,0 +1,21 @@
+[
+  {
+    "tour": 1,
+    "etat": {
+      "A1": {
+        "nb_vehicules": 1,
+        "densite": 0.1,
+        "congestionnee": false,
+        "vitesse_moy": 120.0,
+        "temps_parcours_moy": 60.0
+      },
+      "N7": {
+        "nb_vehicules": 1,
+        "densite": 0.2,
+        "congestionnee": false,
+        "vitesse_moy": 85.0,
+        "temps_parcours_moy": 60.0
+      }
+    }
+  }
+]
