@@ -1,0 +1,6 @@
+matplotlib
+numpy
+numba
+cython
+pytest
+pytest-cov

@@ -1,0 +1,20 @@
+{
+  "routes": [
+    {"nom": "A1", "longueur": 10, "limite_vitesse": 130},
+    {"nom": "N7", "longueur": 5,  "limite_vitesse": 90},
+    {"nom": "D12","longueur": 3,  "limite_vitesse": 50}
+  ],
+  "vehicules": [
+    {"identifiant": "V01", "vitesse": 120, "route": "A1"},
+    {"identifiant": "V02", "vitesse": 110, "route": "A1"},
+    {"identifiant": "V03", "vitesse": 85,  "route": "N7"},
+    {"identifiant": "V04", "vitesse": 90,  "route": "N7"},
+    {"identifiant": "V05", "vitesse": 45,  "route": "D12"},
+    {"identifiant": "V06", "vitesse": 50,  "route": "D12"},
+    {"identifiant": "V07", "vitesse": 130, "route": "A1"},
+    {"identifiant": "V08", "vitesse": 80,  "route": "N7"}
+  ],
+  "intersections": [
+    {"nom": "I-A1-N7-D12", "routes_entree": ["A1", "N7"], "routes_sortie": ["D12", "N7", "A1"]}
+  ]
+}
