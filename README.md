@@ -125,6 +125,23 @@ pytest tests/test_optimisation.py -v
 pytest --cov=simulateur_trafic.models --cov=simulateur_trafic.core --cov=simulateur_trafic.out --cov-report=term-missing
 ```
 
+## Feux de circulation
+
+La classe `TrafficLight` (`simulateur_trafic/models/traffic_lights.py`) suit le cycle
+RED, GREEN, ORANGE, RED. Un feu est associé à une route : un véhicule arrivé au bout
+de cette route ne continue que si le feu est vert. Dans le fichier JSON, le champ
+optionnel `feu` d'une route définit ses réglages :
+
+```json
+{"nom": "A1", "longueur": 10, "limite_vitesse": 130,
+ "feu": {"light_id": "F1", "red_duration": 30, "green_duration": 25, "orange_duration": 5}}
+```
+
+## Intégration continue
+
+Le workflow `.github/workflows/ci.yml` exécute `pytest -v` à chaque push sur `main`
+ou `feature/*` et à chaque Pull Request vers `main`.
+
 ## Gestion des erreurs
 
 Toutes les erreurs propres au simulateur héritent de `SimulateurError` (`simulateur_trafic/core/exceptions.py`) :
@@ -193,11 +210,10 @@ Résultat obtenu (20 000 véhicules, 2 000 tours) :
 
 Résultat obtenu avec `pytest -v` :
 
-- Tests exécutés : **72**
-- Tests réussis : **72**
+- Tests exécutés : **125**
+- Tests réussis : **125**
 - Tests échoués : **0**
 - Taux de réussite : **100 %**
-- Couverture du code : **92 %**
 
 Les validations couvrent les cas nominaux, les cas limites, les paramètres invalides,
 les valeurs négatives ou nulles, les changements de route, la cohérence des positions,
