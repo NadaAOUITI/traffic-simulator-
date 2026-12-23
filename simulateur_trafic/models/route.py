@@ -17,9 +17,10 @@ class Route:
         limite_vitesse (float): Vitesse maximale autorisée en km/h.
         capacite (int | None): Nombre maximal de véhicules simultanés, None si illimité.
         vehicules (list[Vehicule]): Liste des véhicules présents sur la route.
+        feu (TrafficLight | None): Feu placé au bout de la route, None s'il n'y en a pas.
     """
 
-    def __init__(self, nom: str, longueur: float, limite_vitesse: float, capacite=None):
+    def __init__(self, nom: str, longueur: float, limite_vitesse: float, capacite=None, feu=None):
         """
         Initialise une route.
 
@@ -29,6 +30,7 @@ class Route:
             limite_vitesse (float): Limite de vitesse en km/h. Doit être > 0.
             capacite (int | None): Nombre maximal de véhicules sur la route.
                 Doit être >= 1 si renseigné, None pour une capacité illimitée.
+            feu (TrafficLight | None): Feu contrôlant la sortie de la route.
 
         Raises:
             ValueError: Si le nom est vide, la longueur ou la limite_vitesse <= 0,
@@ -49,6 +51,7 @@ class Route:
         self.longueur = longueur
         self.limite_vitesse = limite_vitesse
         self.vehicules = []
+        self.feu = feu
 
     def ajouter_vehicule(self, vehicule) -> None:
         """
@@ -80,6 +83,15 @@ class Route:
         """
         if vehicule in self.vehicules:
             self.vehicules.remove(vehicule)
+
+    def passage_autorise(self) -> bool:
+        """
+        Indique si un véhicule arrivé au bout de la route peut continuer.
+
+        Returns:
+            bool: True s'il n'y a pas de feu ou si le feu est vert.
+        """
+        return self.feu is None or self.feu.can_pass()
 
     def mettre_a_jour_vehicules(self, delta_t: float) -> None:
         """

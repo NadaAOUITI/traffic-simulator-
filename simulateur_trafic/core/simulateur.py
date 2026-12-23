@@ -8,6 +8,7 @@ orchestre la simulation et produit les rapports de résultats.
 import json
 from simulateur_trafic.models.vehicule import Vehicule
 from simulateur_trafic.models.route import Route
+from simulateur_trafic.models.traffic_lights import TrafficLight
 from simulateur_trafic.models.reseau import ReseauRoutier, Intersection
 from simulateur_trafic.core.analyseur import Analyseur
 from simulateur_trafic.core.exceptions import ConfigurationError, ValeurInvalideError
@@ -63,7 +64,10 @@ class Simulateur:
             raise ConfigurationError(f"Fichier de configuration invalide (JSON mal formé) : {e}")
 
         for r in config.get("routes", []):
-            self.reseau.ajouter_route(Route(r["nom"], r["longueur"], r["limite_vitesse"], r.get("capacite")))
+            feu = TrafficLight(**r["feu"]) if "feu" in r else None
+            self.reseau.ajouter_route(
+                Route(r["nom"], r["longueur"], r["limite_vitesse"], r.get("capacite"), feu)
+            )
 
         for v in config.get("vehicules", []):
             vehicule = Vehicule(v["identifiant"], vitesse=v["vitesse"])

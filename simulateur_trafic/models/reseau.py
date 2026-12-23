@@ -151,6 +151,9 @@ class ReseauRoutier:
         Exécute un pas de simulation : avance tous les véhicules et retire
         ceux qui ont atteint leur destination.
 
+        Un véhicule arrivé au bout d'une route dont le feu n'est pas vert
+        attend sur place. Les feux sont mis à jour à la fin du pas.
+
         Args:
             delta_t (float): Pas de temps en secondes. Doit être > 0.
 
@@ -166,6 +169,9 @@ class ReseauRoutier:
         for v in list(self.vehicules):
             if v.est_arrive():
                 ancienne_route = v.route_actuelle
+                if not ancienne_route.passage_autorise():
+                    # Feu rouge ou orange : le véhicule reste arrêté en bout de route.
+                    continue
                 sortie = self._route_sortante(ancienne_route)
                 if sortie is not None:
                     try:
@@ -178,6 +184,9 @@ class ReseauRoutier:
                     vehicules_a_retirer.append(v)
         for v in vehicules_a_retirer:
             self.vehicules.remove(v)
+        for route in self.routes.values():
+            if route.feu is not None:
+                route.feu.update(delta_t)
 
     def etat_reseau(self) -> dict:
         """
