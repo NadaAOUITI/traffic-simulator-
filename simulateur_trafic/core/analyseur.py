@@ -5,6 +5,8 @@ Fournit la classe Analyseur pour collecter et analyser les données
 de simulation tour par tour.
 """
 
+from simulateur_trafic.core.exceptions import DonneesManquantesError
+
 
 class Analyseur:
     """
@@ -34,12 +36,20 @@ class Analyseur:
 
         Returns:
             dict[str, float]: Dictionnaire nom_route -> vitesse moyenne (km/h).
+
+        Raises:
+            DonneesManquantesError: Si un snapshot ne contient pas la clé vitesse_moy.
         """
         totaux = {}
         compteurs = {}
         for _, etat in self.donnees:
             for route, stats in etat.items():
-                totaux[route] = totaux.get(route, 0) + stats["vitesse_moy"]
+                try:
+                    totaux[route] = totaux.get(route, 0) + stats["vitesse_moy"]
+                except KeyError:
+                    raise DonneesManquantesError(
+                        f"Donnée vitesse_moy manquante pour la route {route}."
+                    )
                 compteurs[route] = compteurs.get(route, 0) + 1
         return {r: round(totaux[r] / compteurs[r], 2) for r in totaux}
 
@@ -56,6 +66,25 @@ class Analyseur:
                 if stats["congestionnee"]:
                     congestion[route] = congestion.get(route, 0) + 1
         return congestion
+
+    def vitesse_moyenne_globale(self) -> float:
+        """
+        Calcule la vitesse moyenne de l'ensemble du réseau sur tous les tours.
+
+        Returns:
+            float: Moyenne des vitesses moyennes par route (km/h).
+
+        Raises:
+            DonneesManquantesError: Si aucune donnée n'a été enregistrée
+                (la division par zéro est interceptée et convertie).
+        """
+        vitesses = self.vitesse_moyenne_par_route()
+        try:
+            return round(sum(vitesses.values()) / len(vitesses), 2)
+        except ZeroDivisionError:
+            raise DonneesManquantesError(
+                "Aucune donnée enregistrée : vitesse moyenne impossible à calculer."
+            )
 
     def rapport(self) -> None:
         """Affiche un rapport textuel des vitesses moyennes et des zones de congestion."""
@@ -80,7 +109,15 @@ class Analyseur:
             print("  Aucune congestion détectée.")
 
     def temps_parcours_moyen_par_route(self) -> dict:
-        """Calcule le temps moyen passé sur chaque route, en secondes."""
+        """
+        Calcule le temps de parcours moyen par route sur l'ensemble des tours.
+
+        Les tours où la route est vide (temps nul) sont ignorés pour ne pas
+        fausser la moyenne.
+
+        Returns:
+            dict[str, float]: Dictionnaire nom_route -> temps moyen (en secondes).
+        """
         totaux = {}
         compteurs = {}
         for _, etat in self.donnees:

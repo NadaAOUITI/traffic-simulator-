@@ -4,6 +4,8 @@ Module route
 Définit la classe Route représentant un tronçon du réseau routier.
 """
 
+from simulateur_trafic.core.exceptions import RoutePleineError
+
 
 class Route:
     """
@@ -13,10 +15,11 @@ class Route:
         nom (str): Nom identifiant la route.
         longueur (float): Longueur de la route en km.
         limite_vitesse (float): Vitesse maximale autorisée en km/h.
+        capacite (int | None): Nombre maximal de véhicules simultanés, None si illimité.
         vehicules (list[Vehicule]): Liste des véhicules présents sur la route.
     """
 
-    def __init__(self, nom: str, longueur: float, limite_vitesse: float):
+    def __init__(self, nom: str, longueur: float, limite_vitesse: float, capacite=None):
         """
         Initialise une route.
 
@@ -24,9 +27,12 @@ class Route:
             nom (str): Nom de la route. Ne peut pas être vide.
             longueur (float): Longueur en km. Doit être > 0.
             limite_vitesse (float): Limite de vitesse en km/h. Doit être > 0.
+            capacite (int | None): Nombre maximal de véhicules sur la route.
+                Doit être >= 1 si renseigné, None pour une capacité illimitée.
 
         Raises:
-            ValueError: Si le nom est vide, la longueur ou la limite_vitesse <= 0.
+            ValueError: Si le nom est vide, la longueur ou la limite_vitesse <= 0,
+                ou si la capacité est renseignée mais < 1.
         """
         if not nom:
             raise ValueError("Le nom de la route ne peut pas être vide.")
@@ -35,7 +41,11 @@ class Route:
         if limite_vitesse <= 0:
             raise ValueError(f"La limite de vitesse doit être > 0, reçu : {limite_vitesse}")
 
+        if capacite is not None and capacite < 1:
+            raise ValueError(f"La capacité doit être >= 1, reçu : {capacite}")
+
         self.nom = nom
+        self.capacite = capacite
         self.longueur = longueur
         self.limite_vitesse = limite_vitesse
         self.vehicules = []
@@ -49,11 +59,16 @@ class Route:
 
         Raises:
             ValueError: Si vehicule est None ou déjà présent sur la route.
+            RoutePleineError: Si la route a atteint sa capacité maximale.
         """
         if vehicule is None:
             raise ValueError("Le véhicule ne peut pas être None.")
         if vehicule in self.vehicules:
             raise ValueError(f"Véhicule déjà présent sur la route : {vehicule}")
+        if self.capacite is not None and len(self.vehicules) >= self.capacite:
+            raise RoutePleineError(
+                f"Route {self.nom} pleine ({self.capacite} véhicules maximum)."
+            )
         self.vehicules.append(vehicule)
 
     def retirer_vehicule(self, vehicule) -> None:
@@ -80,6 +95,21 @@ class Route:
             v.vitesse = min(v.vitesse, self.limite_vitesse)
             v.avancer(delta_t)
 
+    def vitesse_moyenne(self) -> float:
+        """
+        Calcule la vitesse moyenne des véhicules présents sur la route.
+
+        Une route vide provoque une division par zéro, interceptée ici : la
+        vitesse moyenne d'une route vide est alors considérée comme nulle.
+
+        Returns:
+            float: Vitesse moyenne en km/h, ou 0.0 si la route est vide.
+        """
+        try:
+            return sum(v.vitesse for v in self.vehicules) / len(self.vehicules)
+        except ZeroDivisionError:
+            return 0.0
+
     def densite(self) -> float:
         """
         Calcule la densité de trafic (véhicules par km).
@@ -103,5 +133,10 @@ class Route:
         return self.densite() > seuil
 
     def __repr__(self) -> str:
-        """Retourne une représentation lisible de la route."""
+        """
+        Retourne une représentation lisible de la route.
+
+        Returns:
+            str: Chaîne résumant le nom, la longueur, la limite et le nombre de véhicules.
+        """
         return f"Route({self.nom}, {self.longueur}km, lim={self.limite_vitesse}km/h, {len(self.vehicules)} véh.)"

@@ -6,7 +6,7 @@ import pytest
 from simulateur_trafic.models.vehicule import Vehicule
 from simulateur_trafic.models.route import Route
 from simulateur_trafic.models.reseau import ReseauRoutier
-from simulateur_trafic.core.exceptions import ConfigurationError, ValeurInvalideError
+from simulateur_trafic.core.exceptions import ConfigurationError, ValeurInvalideError, RouteInconnueError, RoutePleineError
 from simulateur_trafic.core.simulateur import Simulateur
 
 
@@ -87,7 +87,8 @@ def test_simulation_trafic_retire_vehicule_arrive():
 def test_ajouter_vehicule_route_inexistante():
     r = ReseauRoutier()
     v = Vehicule("V01", vitesse=90)
-    r.ajouter_vehicule(v, "INCONNUE")  # ignoré silencieusement
+    with pytest.raises(RouteInconnueError):
+        r.ajouter_vehicule(v, "INCONNUE")
     assert len(r.vehicules) == 0
 
 
@@ -206,3 +207,68 @@ def test_intersection_et_changement_automatique_de_route():
     assert vehicule.route_actuelle is sortie
     assert vehicule.position == 0
     assert vehicule in sortie.vehicules
+
+
+# --- Route pleine, analyseur et données manquantes ---
+
+def test_vehicule_attend_si_route_sortante_pleine():
+    from simulateur_trafic.models.reseau import Intersection
+    r = ReseauRoutier()
+    a = Route("A", longueur=1, limite_vitesse=100)
+    b = Route("B", longueur=1, limite_vitesse=100, capacite=1)
+    r.ajouter_route(a)
+    r.ajouter_route(b)
+    r.ajouter_intersection(Intersection("I", [a], [b]))
+    bloqueur = Vehicule("V01", vitesse=0)
+    r.ajouter_vehicule(bloqueur, "B")
+    v = Vehicule("V02", vitesse=100)
+    r.ajouter_vehicule(v, "A")
+    r.simulation_trafic(36)  # 1 km parcouru : le véhicule atteint le bout de A
+    assert v.route_actuelle is a
+    assert v in a.vehicules
+    assert len(b.vehicules) == 1
+
+
+def test_analyseur_vitesse_globale_sans_donnees():
+    from simulateur_trafic.core.analyseur import Analyseur
+    from simulateur_trafic.core.exceptions import DonneesManquantesError
+    with pytest.raises(DonneesManquantesError):
+        Analyseur().vitesse_moyenne_globale()
+
+
+def test_analyseur_vitesse_globale_nominal():
+    from simulateur_trafic.core.analyseur import Analyseur
+    a = Analyseur()
+    a.enregistrer(1, {"A1": {"vitesse_moy": 100.0}, "N7": {"vitesse_moy": 60.0}})
+    assert a.vitesse_moyenne_globale() == 80.0
+
+
+def test_analyseur_donnee_vitesse_manquante():
+    from simulateur_trafic.core.analyseur import Analyseur
+    from simulateur_trafic.core.exceptions import DonneesManquantesError
+    a = Analyseur()
+    a.enregistrer(1, {"A1": {"nb_vehicules": 2}})
+    with pytest.raises(DonneesManquantesError):
+        a.vitesse_moyenne_par_route()
+
+
+def test_config_vehicule_sur_route_inexistante(tmp_path):
+    fichier = tmp_path / "cfg.json"
+    fichier.write_text(json.dumps({
+        "routes": [{"nom": "A1", "longueur": 10, "limite_vitesse": 130}],
+        "vehicules": [{"identifiant": "V01", "vitesse": 90, "route": "XX"}],
+    }), encoding="utf-8")
+    with pytest.raises(RouteInconnueError):
+        Simulateur(str(fichier))
+
+
+def test_changer_de_route_pleine_conserve_ancienne_route():
+    a = Route("A", longueur=1, limite_vitesse=100)
+    b = Route("B", longueur=1, limite_vitesse=100, capacite=1)
+    b.ajouter_vehicule(Vehicule("V01", vitesse=0))
+    v = Vehicule("V02", vitesse=50)
+    v.changer_de_route(a)
+    with pytest.raises(RoutePleineError):
+        v.changer_de_route(b)
+    assert v.route_actuelle is a
+    assert v in a.vehicules

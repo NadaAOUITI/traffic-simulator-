@@ -17,7 +17,9 @@ try:
     from numba import njit
 except ImportError:  # pragma: no cover
     def njit(*args, **kwargs):
+        """Remplace numba.njit par un décorateur neutre lorsque Numba est absent."""
         def deco(fn):
+            """Retourne la fonction telle quelle, sans compilation."""
             return fn
         return deco
 
@@ -44,6 +46,18 @@ if _AVANCER is None:
 
         @_njit(cache=True)
         def _avancer_numba(positions, vitesses, longueurs, delta_t):  # pragma: no cover
+            """
+            Version Numba (JIT) de l'avancement des véhicules.
+
+            Args:
+                positions (numpy.ndarray): Positions en km, modifiées en place.
+                vitesses (numpy.ndarray): Vitesses en km/h.
+                longueurs (numpy.ndarray): Longueur de la route de chaque véhicule, en km.
+                delta_t (float): Pas de temps en secondes.
+
+            Returns:
+                numpy.ndarray: Tableau des nouvelles positions.
+            """
             n = positions.shape[0]
             for i in range(n):
                 deplacement = vitesses[i] * (delta_t / 3600.0)
@@ -61,6 +75,18 @@ if _AVANCER is None:
 # 3. Python pur — dernier recours
 if _AVANCER is None:
     def _avancer_python(positions, vitesses, longueurs, delta_t):  # pragma: no cover
+        """
+        Version Python pure de l'avancement des véhicules (dernier recours).
+
+        Args:
+            positions (numpy.ndarray): Positions en km, modifiées en place.
+            vitesses (numpy.ndarray): Vitesses en km/h.
+            longueurs (numpy.ndarray): Longueur de la route de chaque véhicule, en km.
+            delta_t (float): Pas de temps en secondes.
+
+        Returns:
+            numpy.ndarray: Tableau des nouvelles positions.
+        """
         for i in range(positions.shape[0]):
             deplacement = vitesses[i] * (delta_t / 3600.0)
             nouvelle = positions[i] + deplacement
@@ -98,5 +124,10 @@ def avancer_vehicules(positions, vitesses, longueurs, delta_t):
 
 
 def implementation_utilisee():
-    """Retourne le nom de l'implémentation actuellement active."""
+    """
+    Retourne le nom de l'implémentation actuellement active.
+
+    Returns:
+        str: ``"cython"``, ``"numba"`` ou ``"python"``.
+    """
     return _IMPL

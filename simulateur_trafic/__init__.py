@@ -18,6 +18,9 @@ from simulateur_trafic.core.exceptions import (
     SimulateurError,
     ConfigurationError,
     ValeurInvalideError,
+    RoutePleineError,
+    RouteInconnueError,
+    DonneesManquantesError,
 )
 
 __all__ = [
@@ -30,6 +33,9 @@ __all__ = [
     "SimulateurError",
     "ConfigurationError",
     "ValeurInvalideError",
+    "RoutePleineError",
+    "RouteInconnueError",
+    "DonneesManquantesError",
 ]
 
 __version__ = "1.0.0"

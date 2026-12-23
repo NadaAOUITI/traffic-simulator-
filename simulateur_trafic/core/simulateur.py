@@ -35,8 +35,8 @@ class Simulateur:
             fichier_config (str): Chemin vers le fichier JSON de configuration.
 
         Raises:
-            FileNotFoundError: Si le fichier de configuration est introuvable.
-            ValueError: Si le fichier JSON est mal formé.
+            ConfigurationError: Si le fichier de configuration est introuvable
+                ou si le fichier JSON est mal formé.
         """
         self.reseau = ReseauRoutier()
         self.historique = []
@@ -48,6 +48,11 @@ class Simulateur:
 
         Args:
             fichier_config (str): Chemin vers le fichier JSON de configuration.
+
+        Raises:
+            ConfigurationError: Si le fichier est introuvable ou mal formé.
+            RouteInconnueError: Si un véhicule est placé sur une route inexistante.
+            RoutePleineError: Si une route dépasse sa capacité à la création.
         """
         try:
             with open(fichier_config, encoding="utf-8") as f:
@@ -58,7 +63,7 @@ class Simulateur:
             raise ConfigurationError(f"Fichier de configuration invalide (JSON mal formé) : {e}")
 
         for r in config.get("routes", []):
-            self.reseau.ajouter_route(Route(r["nom"], r["longueur"], r["limite_vitesse"]))
+            self.reseau.ajouter_route(Route(r["nom"], r["longueur"], r["limite_vitesse"], r.get("capacite")))
 
         for v in config.get("vehicules", []):
             vehicule = Vehicule(v["identifiant"], vitesse=v["vitesse"])
@@ -89,7 +94,7 @@ class Simulateur:
             delta_t (float): Durée d'un tour en secondes. Doit être > 0.
 
         Raises:
-            ValueError: Si n_tours < 1 ou delta_t <= 0.
+            ValeurInvalideError: Si n_tours < 1 ou delta_t <= 0.
         """
         if n_tours < 1:
             raise ValeurInvalideError(f"n_tours doit être >= 1, reçu : {n_tours}")

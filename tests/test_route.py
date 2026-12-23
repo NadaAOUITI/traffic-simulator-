@@ -2,6 +2,7 @@
 import pytest
 from simulateur_trafic.models.route import Route
 from simulateur_trafic.models.vehicule import Vehicule
+from simulateur_trafic.core.exceptions import RoutePleineError
 
 
 @pytest.fixture
@@ -138,3 +139,35 @@ def test_route_valide_attributs(route_valide):
     assert route_valide.nom == "N7"
     assert route_valide.longueur == 5
     assert route_valide.limite_vitesse == 90
+
+
+# --- Capacité maximale et vitesse moyenne ---
+
+def test_ajouter_vehicule_route_pleine():
+    route = Route("D12", longueur=3, limite_vitesse=50, capacite=1)
+    route.ajouter_vehicule(Vehicule("V01", vitesse=40))
+    with pytest.raises(RoutePleineError):
+        route.ajouter_vehicule(Vehicule("V02", vitesse=40))
+    assert len(route.vehicules) == 1
+
+
+def test_route_sans_capacite_illimitee(route_valide):
+    for i in range(50):
+        route_valide.ajouter_vehicule(Vehicule(f"V{i}", vitesse=60))
+    assert len(route_valide.vehicules) == 50
+
+
+@pytest.mark.parametrize("capacite", [0, -3])
+def test_capacite_invalide_leve_erreur(capacite):
+    with pytest.raises(ValueError):
+        Route("A1", longueur=10, limite_vitesse=130, capacite=capacite)
+
+
+def test_vitesse_moyenne_route_vide(route_valide):
+    assert route_valide.vitesse_moyenne() == 0.0
+
+
+def test_vitesse_moyenne_avec_vehicules(route_valide):
+    route_valide.ajouter_vehicule(Vehicule("V01", vitesse=60))
+    route_valide.ajouter_vehicule(Vehicule("V02", vitesse=80))
+    assert route_valide.vitesse_moyenne() == 70.0

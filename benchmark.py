@@ -59,3 +59,32 @@ temps_optimise = fin - debut
 print(f"[optimise {implementation_utilisee()}]  Temps total : {temps_optimise:.2f} secondes")
 print(f"Speedup vs objets : {temps_objets / temps_optimise:.1f}x")
 print(f"Speedup vs python : {temps_python / temps_optimise:.1f}x")
+
+# --- Comparaison Cython / Numba sur la même boucle ---
+print("\nComparaison des implémentations (même boucle, {} tours) :".format(NB_TOURS))
+resultats = {"Python pur": temps_python}
+
+
+def _chronometrer(fonction):
+    pos = np.zeros(NB_VEHICULES)
+    fonction(pos, vitesses, longueurs, DELTA_T)  # pré-chauffe
+    debut = time.perf_counter()
+    for _ in range(NB_TOURS):
+        fonction(pos, vitesses, longueurs, DELTA_T)
+    return time.perf_counter() - debut
+
+
+try:
+    from numba import njit
+    resultats["Numba"] = _chronometrer(njit(cache=True)(_avancer_python))
+except ImportError:
+    print("  Numba non disponible.")
+
+try:
+    from simulateur_trafic.core import _optim_cython
+    resultats["Cython"] = _chronometrer(_optim_cython.avancer_vehicules)
+except ImportError:
+    print("  Cython non compilé (python setup_build.py build_ext --inplace).")
+
+for nom, temps in resultats.items():
+    print(f"  {nom:<11}: {temps:8.4f} s   (x{temps_python / temps:,.0f} vs Python pur)")

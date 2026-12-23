@@ -30,3 +30,7 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+# Fichiers generes / copies OneDrive / rapports
+simulateur_trafic/core/_optim_cython.c
+*-domme*
+*.pdf

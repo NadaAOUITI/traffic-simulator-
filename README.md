@@ -125,6 +125,21 @@ pytest tests/test_optimisation.py -v
 pytest --cov=simulateur_trafic.models --cov=simulateur_trafic.core --cov=simulateur_trafic.out --cov-report=term-missing
 ```
 
+## Gestion des erreurs
+
+Toutes les erreurs propres au simulateur héritent de `SimulateurError` (`simulateur_trafic/core/exceptions.py`) :
+
+| Exception | Levée quand |
+|---|---|
+| `ConfigurationError` | fichier de configuration introuvable ou JSON mal formé |
+| `ValeurInvalideError` | `n_tours < 1` ou `delta_t <= 0` dans `lancer_simulation` |
+| `RoutePleineError` | un véhicule est ajouté sur une route qui a atteint sa `capacite` |
+| `RouteInconnueError` | un véhicule est placé sur une route absente du réseau |
+| `DonneesManquantesError` | une statistique est demandée sans donnée (division par zéro interceptée) |
+
+Le champ `capacite` d'une route est optionnel dans le fichier JSON (illimitée par défaut).
+Lorsqu'une route de sortie d'intersection est pleine, le véhicule attend en bout de route.
+
 ## Anomalies détectées et corrections
 
 | Anomalie | Correction |
@@ -152,6 +167,12 @@ en utilisant trois implémentations par ordre de priorité :
 ```bash
 pip install cython setuptools numpy
 python setup_build.py build_ext --inplace
+```
+
+Avec MinGW-w64 (sans Visual Studio), ajouter son dossier `bin` au `PATH` puis :
+
+```bash
+python setup_build.py build_ext --inplace --compiler=mingw32
 ```
 
 ### Benchmark

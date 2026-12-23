@@ -1,4 +1,4 @@
-# cython: language_level=3
+# cython: language_level=3, boundscheck=False, wraparound=False
 # distutils: language=c
 """
 Module Cython _optim_cython
@@ -18,16 +18,16 @@ import numpy as np
 cimport numpy as np
 
 
-cpdef np.ndarray[double, ndim=1] avancer_vehicules(
-    np.ndarray[double, ndim=1] positions,
-    np.ndarray[double, ndim=1] vitesses,
-    np.ndarray[double, ndim=1] longueurs,
+cpdef np.ndarray avancer_vehicules(
+    double[::1] positions,
+    double[::1] vitesses,
+    double[::1] longueurs,
     double delta_t,
 ):
     """
     Avance tous les véhicules d'un pas delta_t secondes (version C).
 
-    Modifie `positions` en place et la retourne.
+    Modifie `positions` en place et la retourne sous forme de tableau NumPy.
     """
     cdef:
         Py_ssize_t i, n = positions.shape[0]
@@ -40,4 +40,4 @@ cpdef np.ndarray[double, ndim=1] avancer_vehicules(
             if nouvelle > longueurs[i]:
                 nouvelle = longueurs[i]
             positions[i] = nouvelle
-    return positions
+    return np.asarray(positions)

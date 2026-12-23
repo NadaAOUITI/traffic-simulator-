@@ -4,6 +4,7 @@ Module reseau
 Définit la classe ReseauRoutier qui orchestre routes et véhicules.
 """
 
+from simulateur_trafic.core.exceptions import RouteInconnueError, RoutePleineError
 
 
 class Intersection:
@@ -29,7 +30,16 @@ class Intersection:
         self._index_sortie = {}
 
     def route_sortante_pour(self, route_entree) -> object:
-        """Retourne la prochaine route sortante dans l'ordre, en répartissant les véhicules."""
+        """
+        Retourne la prochaine route sortante, en répartissant les véhicules à tour de rôle.
+
+        Args:
+            route_entree (Route): Route d'où arrive le véhicule.
+
+        Returns:
+            Route | None: La route sortante choisie, ou None si l'intersection
+            n'a aucune route sortante.
+        """
         sorties = self.routes_sortie
         if not sorties:
             return None
@@ -39,7 +49,12 @@ class Intersection:
         return route_sortante
 
     def __repr__(self) -> str:
-        """Retourne une représentation lisible de l'intersection."""
+        """
+        Retourne une représentation lisible de l'intersection.
+
+        Returns:
+            str: Chaîne listant le nom, les routes d'entrée et les routes de sortie.
+        """
         entrees = ", ".join(r.nom for r in self.routes_entree)
         sorties = ", ".join(r.nom for r in self.routes_sortie)
         return f"Intersection({self.nom}, entree=[{entrees}], sortie=[{sorties}])"
@@ -77,7 +92,17 @@ class ReseauRoutier:
         self.routes[route.nom] = route
 
     def ajouter_intersection(self, intersection) -> None:
-        """Ajoute une intersection au réseau."""
+        """
+        Ajoute une intersection au réseau.
+
+        Args:
+            intersection (Intersection): L'intersection à ajouter.
+
+        Raises:
+            ValueError: Si intersection est None, ou si l'une de ses routes
+                n'appartient pas au réseau.
+            TypeError: Si intersection n'est pas une instance de Intersection.
+        """
         if intersection is None:
             raise ValueError("L'intersection ne peut pas être None.")
         if not isinstance(intersection, Intersection):
@@ -88,7 +113,16 @@ class ReseauRoutier:
         self.intersections[intersection.nom] = intersection
 
     def _route_sortante(self, route_entree):
-        """Cherche une sortie liée à une intersection à la fin d'une route."""
+        """
+        Cherche la route sortante à emprunter à la fin d'une route.
+
+        Args:
+            route_entree (Route): Route que le véhicule vient de terminer.
+
+        Returns:
+            Route | None: La route sortante de l'intersection correspondante,
+            ou None si la route ne débouche sur aucune intersection.
+        """
         for intersection in self.intersections.values():
             if route_entree in intersection.routes_entree:
                 return intersection.route_sortante_pour(route_entree)
@@ -98,16 +132,19 @@ class ReseauRoutier:
         """
         Ajoute un véhicule au réseau et le place sur la route indiquée.
 
-        Si la route n'existe pas, le véhicule n'est pas ajouté.
-
         Args:
             vehicule (Vehicule): Le véhicule à ajouter.
             nom_route (str): Nom de la route de départ.
+
+        Raises:
+            RouteInconnueError: Si la route n'existe pas dans le réseau.
+            RoutePleineError: Si la route a atteint sa capacité maximale.
         """
         route = self.routes.get(nom_route)
-        if route:
-            vehicule.changer_de_route(route)
-            self.vehicules.append(vehicule)
+        if route is None:
+            raise RouteInconnueError(f"Route inconnue : {nom_route}")
+        vehicule.changer_de_route(route)
+        self.vehicules.append(vehicule)
 
     def simulation_trafic(self, delta_t: float) -> None:
         """
@@ -131,7 +168,11 @@ class ReseauRoutier:
                 ancienne_route = v.route_actuelle
                 sortie = self._route_sortante(ancienne_route)
                 if sortie is not None:
-                    v.changer_de_route(sortie)
+                    try:
+                        v.changer_de_route(sortie)
+                    except RoutePleineError:
+                        # Route de sortie pleine : le véhicule attend en bout de route.
+                        pass
                 else:
                     ancienne_route.retirer_vehicule(v)
                     vehicules_a_retirer.append(v)
@@ -152,9 +193,7 @@ class ReseauRoutier:
                 "nb_vehicules": len(route.vehicules),
                 "densite": round(route.densite(), 2),
                 "congestionnee": route.est_congestionnee(),
-                "vitesse_moy": round(
-                    sum(v.vitesse for v in route.vehicules) / len(route.vehicules), 2
-                ) if route.vehicules else 0,
+                "vitesse_moy": round(route.vitesse_moyenne(), 2),
                 "temps_parcours_moy": round(
                     sum(v.temps_parcours for v in route.vehicules) / len(route.vehicules), 2
                 ) if route.vehicules else 0,
@@ -162,5 +201,10 @@ class ReseauRoutier:
         return etat
 
     def __repr__(self) -> str:
-        """Retourne une représentation lisible du réseau."""
+        """
+        Retourne une représentation lisible du réseau.
+
+        Returns:
+            str: Chaîne indiquant le nombre de routes et de véhicules.
+        """
         return f"ReseauRoutier({len(self.routes)} routes, {len(self.vehicules)} véhicules)"

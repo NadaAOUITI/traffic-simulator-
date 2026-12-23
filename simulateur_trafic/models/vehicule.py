@@ -72,11 +72,14 @@ class Vehicule:
         """
         if nouvelle_route is None:
             raise ValueError("La nouvelle route ne peut pas être None.")
-        if self.route_actuelle:
-            self.route_actuelle.retirer_vehicule(self)
+        ancienne_route = self.route_actuelle
+        if ancienne_route is not nouvelle_route:
+            # Ajout d'abord : si la nouvelle route est pleine, le véhicule reste où il est.
+            nouvelle_route.ajouter_vehicule(self)
+            if ancienne_route:
+                ancienne_route.retirer_vehicule(self)
         self.route_actuelle = nouvelle_route
         self.position = 0.0
-        nouvelle_route.ajouter_vehicule(self)
 
     def est_arrive(self) -> bool:
         """
@@ -88,5 +91,10 @@ class Vehicule:
         return self.route_actuelle is not None and self.position >= self.route_actuelle.longueur
 
     def __repr__(self) -> str:
-        """Retourne une représentation lisible du véhicule."""
+        """
+        Retourne une représentation lisible du véhicule.
+
+        Returns:
+            str: Chaîne de la forme ``Vehicule(V01, v=120km/h, pos=0.50km)``.
+        """
         return f"Vehicule({self.identifiant}, v={self.vitesse}km/h, pos={self.position:.2f}km)"
