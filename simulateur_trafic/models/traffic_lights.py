@@ -105,7 +105,7 @@ class TrafficLight:
         Returns:
             bool: True uniquement si le feu est vert.
         """
-        return self.state == GREEN
+        return self.state != RED
 
     def reset(self) -> None:
         """Remet le feu au rouge avec un compteur à zéro."""
